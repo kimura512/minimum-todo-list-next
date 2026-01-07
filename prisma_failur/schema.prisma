@@ -1,0 +1,26 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ToDoStatus {
+  UNTOUCHED
+  IN_PROGRESS
+  COMPLETED
+  ARCHIVED
+}
+
+model ToDo {
+  id          String       @id @default(cuid())
+  title       String
+  status      ToDoStatus   @default(UNTOUCHED)
+  description String?
+  deadline    DateTime?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@map("todos")
+}
