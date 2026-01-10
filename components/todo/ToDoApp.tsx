@@ -142,8 +142,10 @@ export default function ToDoApp({ initialToDos }: { initialToDos: ToDo[] }) {
       /* loadingIdの状態を更新 */
       setLoadingIds(prev => new Set(prev).add(id));
       try{
-        await updateToDoAction({ ...existing, status } as ToDo);
-        router.refresh();
+        // Server Actionの戻り値を使う
+        const updated = await updateToDoAction({ ...existing, status } as ToDo);
+        // stateを直接更新（router.refreshは使わない）
+        setToDoList(prev => prev.map(t => t.id === id ? updated : t));
       } catch(error){
         console.error("ステータス更新に失敗しました", error);
         alert("ステータス更新に失敗しました。レコードが見つかりません。");
