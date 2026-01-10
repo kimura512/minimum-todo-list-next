@@ -17,6 +17,57 @@
     height: 100%;
 }
 
+.edit-todo-modal-overlay{
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+}
+.edit-todo-modal-container{
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    background: #fff;
+    padding: 16px;
+    border-radius: 8px;
+    width: 50%;
+    height: 80%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: #000 #fff;
+    scrollbar-gutter: stable;
+}
+.edit-todo-modal-label{
+    font-size: 16px;
+    font-weight: bold;
+}
+/* input, select, textarea 共通スタイル */
+.edit-todo-modal-input,
+.edit-todo-modal-select,
+.edit-todo-modal-textarea{
+    border: 1px solid #000;
+    border-radius: 5px;
+    padding: 5px;
+}
+.edit-todo-modal-button-container{
+    display: flex;
+    gap: 16px;
+}
+.edit-todo-modal-button{
+    border: 1px solid #000;
+    border-radius: 5px;
+    padding: 5px;
+}
+.edit-todo-modal-button:hover,
+.edit-todo-modal-button:active,
+.edit-todo-modal-button:focus{
+    background-color: #000;
+    color: #fff;
+}
 
 h1{
     background-color: #d4d4d4;

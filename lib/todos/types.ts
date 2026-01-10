@@ -1,5 +1,3 @@
-import { ULID } from "ulid";
-
 export const TODO_STATUSES = {
     UNTOUCHED: "untouched",
     IN_PROGRESS: "in-progress",
@@ -9,7 +7,7 @@ export const TODO_STATUSES = {
 export type ToDoStatus = (typeof TODO_STATUSES)[keyof typeof TODO_STATUSES];
 
 export type ToDo = {
-  id: ULID;
+  id: string;// ULID → string に変更（cuidもstringなので）
   title: string;
   status: ToDoStatus;
   description?: string | null;
