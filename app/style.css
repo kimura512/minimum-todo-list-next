@@ -1,10 +1,12 @@
 @import "sanitize.css";
+@import "tailwindcss";
 
 *{
     margin: 1px;
     color: #3b3b3b;
     background-color: transparent;
     border-radius: 5px;
+    font-family: var(--font-geist-sans), sans-serif;
 }
 
 .column-container{
