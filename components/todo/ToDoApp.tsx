@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { type ToDoStatus, type ToDo, TODO_STATUSES } from "@/lib/todos/types";
 import ToDoList from "./ToDoList";
 import EditToDoModal from "./EditToDoModal";
+import { NodeNextRequest } from "next/dist/server/base-http/node";
 
 /** アイコンコンポーネントのProps型 */
 type IconProps = { className?: string; size?: number; onClick?: () => void };
@@ -67,8 +68,8 @@ export default function ToDoApp({ initialToDos }: { initialToDos: ToDo[] }) {
     // loadingIdのstateを追加
     const [loadingIds, setLoadingIds] = useState<Set<string>>(new Set());
     const [editingTodo, setEditingTodo] = useState<ToDo | undefined>();
-    const [filterStatus, setFilterStatus] = useState<ToDoStatus>(TODO_STATUSES.UNTOUCHED);
-    const filteredToDoList = filterStatus === TODO_STATUSES.UNTOUCHED
+    const [filterStatus, setFilterStatus] = useState<ToDoStatus | "none">("none");
+    const filteredToDoList = filterStatus === "none"
         ? toDoList
         : toDoList.filter(t => t.status === filterStatus);
     const [sortBy, setSortBy] = useState<SortBy>(SORT_BY_OPTIONS.NONE);
@@ -201,7 +202,7 @@ export default function ToDoApp({ initialToDos }: { initialToDos: ToDo[] }) {
           {/* 新規ToDo追加フォーム */}
           <AddToDoForm onAdd={addToDo} />
           {/* ステータスフィルタリングセレクトボックス */}
-            <select className="filter-button" value={filterStatus} onChange={(e) => setFilterStatus(e.target.value as ToDoStatus)}>
+            <select className="filter-button" value={filterStatus} onChange={(e) => setFilterStatus(e.target.value as ToDoStatus | "none")}>
               <option value="none">フィルターなし</option>
               <option value={TODO_STATUSES.UNTOUCHED}>未着手</option>
               <option value={TODO_STATUSES.IN_PROGRESS}>進行中</option>
