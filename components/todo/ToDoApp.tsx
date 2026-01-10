@@ -1,92 +1,84 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { IoMdRadioButtonOff } from "react-icons/io"; // 未着手
-import { CgPlayButtonO } from "react-icons/cg"; // 進行中
-import { IoRadioButtonOn } from "react-icons/io5"; // 完了・アーカイブ
-import { CiTrash, CiEdit } from "react-icons/ci"; // 削除・編集アイコン
-import EditToDoModal from "./EditToDoModal";
-
+import { useEffect, useState, memo } from "react";
+import { IoMdRadioButtonOff } from "react-icons/io";
+import { CgPlayButtonO } from "react-icons/cg";
+import { IoRadioButtonOn } from "react-icons/io5";
 import { createToDoAction, updateToDoAction, deleteToDoAction } from "@/app/actions/todos";
 import { useRouter } from "next/navigation";
+import { type ToDoStatus, type ToDo, TODO_STATUSES } from "@/lib/todos/types";
 import ToDoList from "./ToDoList";
+import EditToDoModal from "./EditToDoModal";
 
-// 型アサーションでアイコンコンポーネントをラップ
+/** アイコンコンポーネントのProps型 */
 type IconProps = { className?: string; size?: number; onClick?: () => void };
 const RadioButtonOff = IoMdRadioButtonOff as React.ComponentType<IconProps>;
 const PlayButtonO = CgPlayButtonO as React.ComponentType<IconProps>;
 const RadioButtonOn = IoRadioButtonOn as React.ComponentType<IconProps>;
-const EditIcon = CiEdit as React.ComponentType<IconProps>;
+
+/** ソート方法のオプション */
+const SORT_BY_OPTIONS = {
+  NONE: "none",
+  DEADLINE: "deadline",
+  TITLE: "title",
+} as const;
+/** ソート方法の型 */
+type SortBy = (typeof SORT_BY_OPTIONS)[keyof typeof SORT_BY_OPTIONS];
 
 /**
-* @description ToDoListコンポーネント
-* ToDoリストを表示するコンポーネント
-* タイトル、ステータス、期限、詳細からなります。
-* ステータスは、未着手、進行中、完了、アーカイブの4つのステータスがあります。
-* 期限は、日付で表示されます。
-* 詳細は、テキストで表示されます。
-* @function ToDoList
-* @param {ToDo[]} toDoList - ToDoリスト
-* @param {ToDo[]} filteredToDoList - フィルターされたToDoリスト
-* @param {ToDo[]} sortedToDoList - ソートされたToDoリスト
-* @param {ToDo[]} sortedUntouched - 未着手のToDoリスト
-* @param {ToDo[]} sortedInProgress - 進行中のToDoリスト
-* @param {ToDo[]} sortedCompleted - 完了のToDoリスト
-* @param {ToDo[]} sortedArchived - アーカイブのToDoリスト
-* @param {void} addToDo - ToDoを追加する関数
-* @param {void} updateStatus - ToDoのステータスを更新する関数
-* @param {void} editToDo - ToDoを編集する関数
-* @param {void} deleteToDo - ToDoを削除する関数
-* @param {void} setToDoList - ToDoリストを設定する関数
-* @param {void} setNewToDoTitle - 新規ToDoのタイトルを設定する関数
-* @param {void} setEditingTodo - 編集中のToDoを設定する関数
-* @param {void} setFilterStatus - フィルターステータスを設定する関数
-* @param {void} setSortBy - ソートステータスを設定する関数
-* @function EditTodoModal
-* @param {ToDo} todo - ToDo
-* @param {void} onClose - モーダルを閉じる関数
-* @param {void} onSave - ToDoを保存する関数
-* @function ExpandableText
-* @param {string} text - テキスト
-* @param {number} limit - 省略表示する文字数
-* @function ExpandableText
-* @param {string} text - テキスト
-* @param {number} limit - 省略表示する文字数
-* @param {void} setOpen - モーダルを開く関数
-* @param {boolean} open - モーダルが開いているかどうか
-* @param {boolean} isLong - テキストが長いかどうか
-* @param {string} shown - 省略表示されたテキスト
-* @returns {React.ReactNode}
-*/
+ * 新規ToDo追加フォーム（分離して親の再レンダリングを防ぐ）
+ * @param props.onAdd - ToDo追加時のコールバック
+ */
+const AddToDoForm = memo(function AddToDoForm({ onAdd }: { onAdd: (title: string) => void }) {
+  const [title, setTitle] = useState("");
 
-// 型定義
-import { type ToDoStatus, type ToDo } from "@/lib/todos/types";
-import { TODO_STATUSES } from "@/lib/todos/types";
-type SortBy = "none" | "deadline" | "title";
+  const handleSubmit = () => {
+    if (title.trim() === "") return;
+    onAdd(title);
+    setTitle("");
+  };
 
-// メインコンポーネント
+  return (
+    <>
+      <input
+        className="add-input"
+        type="text"
+        placeholder="新規 To Do"
+        value={title}
+        onChange={(e) => setTitle(e.target.value)}
+        onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
+      />
+      <button className="add-button" onClick={handleSubmit}>追加</button>
+    </>
+  );
+});
+
+/**
+ * ToDoアプリのメインコンポーネント
+ * ToDoの追加・編集・削除・ステータス変更・フィルター・ソート機能を提供する
+ * @param props.initialToDos - サーバーから取得した初期ToDoリスト
+ */
 export default function ToDoApp({ initialToDos }: { initialToDos: ToDo[] }) {
     const [toDoList, setToDoList] = useState<ToDo[]>(initialToDos);
     // initialToDosが変わったらtoDoListを更新
     useEffect(() => {
       setToDoList(initialToDos);
     }, [initialToDos]);
-    const [newToDoTitle, setNewToDoTitle] = useState<string>("");
     const [editingTodo, setEditingTodo] = useState<ToDo | undefined>();
-    const [filterStatus, setFilterStatus] = useState<ToDoStatus | "none">("none");
-    const filteredToDoList = filterStatus === "none"
+    const [filterStatus, setFilterStatus] = useState<ToDoStatus>(TODO_STATUSES.UNTOUCHED);
+    const filteredToDoList = filterStatus === TODO_STATUSES.UNTOUCHED
         ? toDoList
         : toDoList.filter(t => t.status === filterStatus);
-    const [sortBy, setSortBy] = useState<SortBy>("none");
-    const sortedToDoList = sortBy === "none"
+    const [sortBy, setSortBy] = useState<SortBy>(SORT_BY_OPTIONS.NONE);
+    const sortedToDoList = sortBy === SORT_BY_OPTIONS.NONE
         ? filteredToDoList
         : [...filteredToDoList].sort((a, b) => {
-            if (sortBy === "deadline") {
+            if (sortBy === SORT_BY_OPTIONS.DEADLINE) {
               // 期限でソート
               const ad = a.deadline ?? "9999-12-31";
               const bd = b.deadline ?? "9999-12-31";
               return ad.localeCompare(bd);
-            } else if (sortBy === "title") {
+            } else if (sortBy === SORT_BY_OPTIONS.TITLE) {
               // タイトルでソート
               return a.title.localeCompare(b.title);            
             } else {
@@ -94,7 +86,6 @@ export default function ToDoApp({ initialToDos }: { initialToDos: ToDo[] }) {
                 return 0;
             }
         });
-    //console.log(sortedToDoList);
     const sortedUntouched = sortedToDoList.filter(t => t.status === TODO_STATUSES.UNTOUCHED);
     const sortedInProgress = sortedToDoList.filter(t => t.status === TODO_STATUSES.IN_PROGRESS);
     const sortedCompleted = sortedToDoList.filter(t => t.status === TODO_STATUSES.COMPLETED);
@@ -135,30 +126,41 @@ export default function ToDoApp({ initialToDos }: { initialToDos: ToDo[] }) {
     ];
     const router = useRouter();
     const addToDo = async (title: string) => {
-      if (title.trim() === "") return;
       await createToDoAction({ title, status: TODO_STATUSES.UNTOUCHED } as Omit<ToDo, "id">);
-      setNewToDoTitle("");
       router.refresh();
     };
+    /**
+     * ステータスを更新する関数
+     * @param id - 更新対象のToDoのID
+     * @param status - 更新後のステータス
+     */
     const updateStatus = async(id: string, status: ToDoStatus) => {
       const existing = toDoList.find(t => t.id === id);
       if (!existing) return;
       await updateToDoAction({ ...existing, status } as ToDo);
       router.refresh();
     };
-    // 編集モーダルを開く関数
+    /**
+     * 編集モーダルを開く関数
+     * @param toDo - 編集対象のToDoオブジェクト
+     */
     const editToDo = async(toDo: ToDo) => {
       setEditingTodo(toDo);
     };
-    // 編集モーダルで保存する関数
+    /**
+     * 編集モーダルで保存する関数
+     * @param updated - 更新後のToDoオブジェクト
+     */
     const saveToDo = async (updated: ToDo) => {
       await updateToDoAction(updated);
       setEditingTodo(undefined);
       router.refresh();
     };
-    // 削除するときの関数
+    /**
+     * 削除するときの関数
+     * @param id - 削除対象のToDoのID
+     */
     const deleteToDo = async(id: string) => {
-      console.log("deleteToDo", id);
       const result = window.confirm("本当に削除しますか？");
       if(!result) return;
       try{
@@ -173,48 +175,46 @@ export default function ToDoApp({ initialToDos }: { initialToDos: ToDo[] }) {
     
     return (
     /* カラムコンテナ */
-        <div className="column-container">
-          <h1>Minimum To Do List Next</h1>
-          {editingTodo && 
-          /* 編集モーダル */
-          (<EditToDoModal
-              todo={editingTodo}
-              onClose={() => setEditingTodo(undefined)}
-              onSave={saveToDo}
-          />)
-          }
-          {/* メニュー */}
-          <div className="menu">
-            {/* 新規 To Do 追加入力フィールド */}
-            <input className="add-input" type="text" placeholder="新規 To Do" value={newToDoTitle} onChange={(e) => setNewToDoTitle(e.target.value)} />
-            {/* 新規 To Do 追加ボタン */}
-            <button className="add-button" onClick={() => addToDo(newToDoTitle)}>追加</button>
-            {/* ステータスフィルタリングボタン */}
-              <select className="filter-button" value={filterStatus} onChange={(e) => setFilterStatus(e.target.value as ToDoStatus)}>
-                <option value="none">フィルターなし</option>
-                <option value={TODO_STATUSES.UNTOUCHED}>未着手</option>
-                <option value={TODO_STATUSES.IN_PROGRESS}>進行中</option>
-                <option value={TODO_STATUSES.COMPLETED}>完了</option>
-                <option value={TODO_STATUSES.ARCHIVED}>アーカイブ</option>
+    <div className="column-container">
+      <h1>Minimum To Do List Next</h1>
+      {editingTodo && <EditToDoModal todo={editingTodo} onClose={() => setEditingTodo(undefined)} onSave={saveToDo} />}
+      {/* メニュー */}
+        <div className="menu">
+          {/* 新規ToDo追加フォーム */}
+          <AddToDoForm onAdd={addToDo} />
+          {/* ステータスフィルタリングセレクトボックス */}
+            <select className="filter-button" value={filterStatus} onChange={(e) => setFilterStatus(e.target.value as ToDoStatus)}>
+              <option value="none">フィルターなし</option>
+              <option value={TODO_STATUSES.UNTOUCHED}>未着手</option>
+              <option value={TODO_STATUSES.IN_PROGRESS}>進行中</option>
+              <option value={TODO_STATUSES.COMPLETED}>完了</option>
+              <option value={TODO_STATUSES.ARCHIVED}>アーカイブ</option>
             </select>
-            {/* 期限でソートボタン */}
+          {/* 期限でソートセレクトボックス */}
             <select className="sort-button" value={sortBy} onChange={(e) => setSortBy(e.target.value as SortBy)}>
-                <option value="none">ソートなし</option>
-                <option value="deadline">期限</option>
-                <option value="title">タイトル</option>
+              <option value="none">ソートなし</option>
+              <option value="deadline">期限</option>
+              <option value="title">タイトル</option>
             </select>
-          </div>
-          {listConfigs
-            .filter(config => config.showAlways || filterStatus === TODO_STATUSES.ARCHIVED)
-            .map(config => (
-              <ToDoList key={config.className} title={config.title} todos={config.todos} statusIcon={config.statusIcon} nextStatus={config.nextStatus} className={config.className} onUpdateStatus={updateStatus} onEdit={editToDo} onDelete={deleteToDo} />
-            ))
-          }
         </div>
+      {/* ToDoリストコンポーネント */}
+        {listConfigs
+          .filter(config => config.showAlways || filterStatus === TODO_STATUSES.ARCHIVED)
+          .map(config => (
+            <ToDoList key={config.className} title={config.title} todos={config.todos} statusIcon={config.statusIcon} nextStatus={config.nextStatus} className={config.className} onUpdateStatus={updateStatus} onEdit={editToDo} onDelete={deleteToDo} />
+          ))
+      }
+    </div>
     );
 }
 
-// テキストを省略表示するコンポーネント
+/**
+ * テキストを省略表示するコンポーネント
+ * 指定文字数を超える場合は「…」で省略し、クリックで全文表示
+ * @param props.className - CSSクラス名
+ * @param props.text - 表示するテキスト
+ * @param props.limit - 省略表示する文字数（デフォルト: 10）
+ */
 export function ExpandableText({
   className,
   text,

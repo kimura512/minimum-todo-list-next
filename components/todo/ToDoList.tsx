@@ -1,23 +1,38 @@
 import { ToDo, ToDoStatus } from "@/lib/todos/types";
-import { CiTrash, CiEdit } from "react-icons/ci"; // 削除・編集アイコン
+import { CiTrash, CiEdit } from "react-icons/ci";
 import { ExpandableText } from "./ToDoApp";
+
+/** アイコンコンポーネントのProps型 */
+type IconProps = { className?: string; size?: number; onClick?: () => void };
 
 const TrashIcon = CiTrash as React.ComponentType<IconProps>;
 const EditIcon = CiEdit as React.ComponentType<IconProps>;
 
-type IconProps = { className?: string; size?: number; onClick?: () => void };
-
+/** ToDoListコンポーネントのProps型 */
 type ToDoListProps = {
-    title: string;
-    todos: ToDo[];
-    statusIcon: React.ReactNode;
-    nextStatus: ToDoStatus;
-    className: string;
-    onUpdateStatus: (id: string, status: ToDoStatus) => void;
-    onEdit: (toDo: ToDo) => void;
-    onDelete: (id: string) => void;
-  };
-  
+  /** リストのタイトル（例: "未着手", "進行中"） */
+  title: string;
+  /** 表示するToDoの配列 */
+  todos: ToDo[];
+  /** ステータスを示すアイコン */
+  statusIcon: React.ReactNode;
+  /** アイコンクリック時に遷移する次のステータス */
+  nextStatus: ToDoStatus;
+  /** スタイル用のCSSクラス名 */
+  className: string;
+  /** ステータス更新時のコールバック */
+  onUpdateStatus: (id: string, status: ToDoStatus) => void;
+  /** 編集ボタンクリック時のコールバック */
+  onEdit: (toDo: ToDo) => void;
+  /** 削除ボタンクリック時のコールバック */
+  onDelete: (id: string) => void;
+};
+
+/**
+ * ToDoリストを表示するコンポーネント
+ * ステータスごとにグループ化されたToDoアイテムを一覧表示する
+ * @param props - ToDoListProps
+ */
 export default function ToDoList({ title, todos, statusIcon, nextStatus, className, onUpdateStatus, onEdit, onDelete }: ToDoListProps) {
 return (
     <div className={`list ${className}`}>
