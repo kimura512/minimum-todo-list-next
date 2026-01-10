@@ -26,6 +26,8 @@ type ToDoListProps = {
   onEdit: (toDo: ToDo) => void;
   /** 削除ボタンクリック時のコールバック */
   onDelete: (id: string) => void;
+  /** ローディング中のIDのSet */
+  loadingIds: Set<string>;
 };
 
 /**
@@ -33,7 +35,7 @@ type ToDoListProps = {
  * ステータスごとにグループ化されたToDoアイテムを一覧表示する
  * @param props - ToDoListProps
  */
-export default function ToDoList({ title, todos, statusIcon, nextStatus, className, onUpdateStatus, onEdit, onDelete }: ToDoListProps) {
+export default function ToDoList({ title, todos, statusIcon, nextStatus, className, onUpdateStatus, onEdit, onDelete, loadingIds }: ToDoListProps) {
 return (
     <div className={`list ${className}`}>
     <h4>{title}</h4>
@@ -41,8 +43,11 @@ return (
         {todos.map(t => (
         <li key={t.id} style={{ viewTransitionName: t.id }} className="list-item">
             <div className="list-item-left-wrapper">
+            {loadingIds.has(t.id) ? (
+            <span className="loading-spinner">⏳</span>
+          ) : (
             <span onClick={() => onUpdateStatus(t.id, nextStatus)}>{statusIcon}</span>
-            <p className="list-item-title">{t.title}</p>
+          )}<p className="list-item-title">{t.title}</p>
             </div>
             <div className="list-item-right-wrapper">
             <EditIcon size={20} className="list-item-button" onClick={() => onEdit(t)} />

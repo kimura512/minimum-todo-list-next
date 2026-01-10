@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, memo } from "react";
+import { useEffect, useState, memo, startTransition } from "react";
 import { IoMdRadioButtonOff } from "react-icons/io";
 import { CgPlayButtonO } from "react-icons/cg";
 import { IoRadioButtonOn } from "react-icons/io5";
@@ -64,6 +64,8 @@ export default function ToDoApp({ initialToDos }: { initialToDos: ToDo[] }) {
     useEffect(() => {
       setToDoList(initialToDos);
     }, [initialToDos]);
+    // loadingIdのstateを追加
+    const [loadingIds, setLoadingIds] = useState<Set<string>>(new Set());
     const [editingTodo, setEditingTodo] = useState<ToDo | undefined>();
     const [filterStatus, setFilterStatus] = useState<ToDoStatus>(TODO_STATUSES.UNTOUCHED);
     const filteredToDoList = filterStatus === TODO_STATUSES.UNTOUCHED
@@ -130,15 +132,29 @@ export default function ToDoApp({ initialToDos }: { initialToDos: ToDo[] }) {
       router.refresh();
     };
     /**
-     * ステータスを更新する関数
+     * ステータスを更新する関数（オプティミスティック更新）
      * @param id - 更新対象のToDoのID
      * @param status - 更新後のステータス
      */
     const updateStatus = async(id: string, status: ToDoStatus) => {
       const existing = toDoList.find(t => t.id === id);
       if (!existing) return;
-      await updateToDoAction({ ...existing, status } as ToDo);
-      router.refresh();
+      /* loadingIdの状態を更新 */
+      setLoadingIds(prev => new Set(prev).add(id));
+      try{
+        await updateToDoAction({ ...existing, status } as ToDo);
+        router.refresh();
+      } catch(error){
+        console.error("ステータス更新に失敗しました", error);
+        alert("ステータス更新に失敗しました。レコードが見つかりません。");
+      } finally{
+        /* loadingIdの状態を更新 */
+        setLoadingIds(prev => {
+          const newSet = new Set(prev);
+          newSet.delete(id);
+          return newSet;
+        });
+      }
     };
     /**
      * 編集モーダルを開く関数
@@ -201,7 +217,7 @@ export default function ToDoApp({ initialToDos }: { initialToDos: ToDo[] }) {
         {listConfigs
           .filter(config => config.showAlways || filterStatus === TODO_STATUSES.ARCHIVED)
           .map(config => (
-            <ToDoList key={config.className} title={config.title} todos={config.todos} statusIcon={config.statusIcon} nextStatus={config.nextStatus} className={config.className} onUpdateStatus={updateStatus} onEdit={editToDo} onDelete={deleteToDo} />
+            <ToDoList key={config.className} title={config.title} todos={config.todos} statusIcon={config.statusIcon} nextStatus={config.nextStatus} className={config.className} onUpdateStatus={updateStatus} onEdit={editToDo} onDelete={deleteToDo} loadingIds={loadingIds} />
           ))
       }
     </div>
